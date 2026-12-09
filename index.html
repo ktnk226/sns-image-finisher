@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#13141c">
+  <meta name="description" content="端末内で画像をまとめて調整し、SNS用のJPEGに書き出せます。">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>SNS Image Finisher</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <img src="./icons/icon-192.png" width="40" height="40" alt="">
+        <span>SNS Image <strong>Finisher</strong></span>
+      </div>
+      <span id="offline" class="connection" aria-live="polite" hidden>
+        <span class="connection-dot" aria-hidden="true"></span><span id="offline-text"></span>
+      </span>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="page-intro">
+      <div>
+        <h1>画像の仕上げ</h1>
+        <p>画像をまとめて調整し、SNS用のJPEGに書き出せます。</p>
+      </div>
+      <span class="local-label"><span class="icon icon-lock" aria-hidden="true"></span>すべて端末内で処理</span>
+    </div>
+
+    <div class="workspace">
+      <section class="panel import-panel" aria-labelledby="import-heading">
+        <div class="panel-header">
+          <h2 id="import-heading">画像を追加</h2>
+          <button class="text-button" id="clear" type="button" hidden>選択をクリア</button>
+        </div>
+        <input class="visually-hidden" id="picker" type="file" accept="image/*" multiple aria-label="画像を選択">
+        <label class="drop-area" id="drop" for="picker">
+          <span class="drop-icon" aria-hidden="true"><span class="icon icon-upload"></span></span>
+          <strong class="drop-pointer-copy">画像をドラッグ＆ドロップ</strong>
+          <strong class="drop-touch-copy">写真ライブラリやファイルから追加</strong>
+          <span class="drop-help">JPEG、PNG、WebPなど · 複数選択可</span>
+          <span class="picker-button">画像を選択</span>
+        </label>
+        <ol class="file-list" id="files" aria-label="選択した画像" hidden></ol>
+      </section>
+
+      <section class="panel settings-panel" aria-labelledby="settings-heading">
+        <div class="panel-header">
+          <h2 id="settings-heading">仕上げ設定</h2>
+          <button class="text-button" id="reset" type="button">初期化</button>
+        </div>
+        <div class="settings">
+          <div class="setting">
+            <label class="setting-label" for="noise"><span>ガウシアンノイズ</span><output id="noise-value" for="noise" aria-live="off">0.8</output></label>
+            <input id="noise" type="range" min="0" max="5" step="0.1" value="0.8" aria-describedby="noise-help">
+            <p id="noise-help" class="hint">画素値の標準偏差。0で無効。</p>
+          </div>
+          <div class="setting">
+            <label class="setting-label" for="jitter"><span>色ジッター</span><output id="jitter-value" for="jitter" aria-live="off">1%</output></label>
+            <input id="jitter" type="range" min="0" max="5" step="0.5" value="1" aria-describedby="jitter-help">
+            <p id="jitter-help" class="hint">画像ごとにRGBの強さを微調整。</p>
+          </div>
+          <div class="setting">
+            <label class="setting-label" for="quality"><span>JPEG品質</span><output id="quality-value" for="quality" aria-live="off">94</output></label>
+            <input id="quality" type="range" min="60" max="100" step="1" value="94" aria-describedby="quality-help">
+            <p id="quality-help" class="hint">値を上げると圧縮が弱くなります。</p>
+          </div>
+          <div class="setting filename-setting">
+            <label class="setting-label" for="suffix">ファイル名の末尾</label>
+            <input id="suffix" type="text" value="_sns" maxlength="40" autocapitalize="none" autocomplete="off" spellcheck="false" aria-describedby="suffix-example">
+            <p id="suffix-example" class="hint">photo_sns.jpg</p>
+          </div>
+        </div>
+
+        <div class="export">
+          <button class="button primary" id="run" type="button" disabled>
+            <span class="icon icon-download" aria-hidden="true"></span>
+            <span id="run-label">JPEGに書き出す</span>
+          </button>
+          <progress id="progress" max="1" value="0" aria-label="書き出しの進行状況" hidden></progress>
+          <p class="status" id="status" role="status">画像を追加すると書き出せます。</p>
+          <ul class="errors" id="errors" hidden></ul>
+          <button class="button secondary" id="download-archive" type="button" hidden>ZIPを一括保存</button>
+        </div>
+      </section>
+
+      <section class="panel compare-panel" aria-labelledby="compare-heading">
+        <div class="panel-header">
+          <h2 id="compare-heading">プレビュー比較</h2>
+          <button class="button compact" id="preview" type="button" disabled>加工プレビュー</button>
+        </div>
+        <div class="preview-selection" id="preview-selection" hidden>
+          <p class="preview-identity" id="preview-name" aria-live="polite"></p>
+          <div class="preview-navigation" id="preview-navigation" hidden>
+            <button class="button compact arrow-button" id="previous" type="button" aria-label="前の画像">‹</button>
+            <span id="preview-position" aria-hidden="true"></span>
+            <button class="button compact arrow-button" id="next" type="button" aria-label="次の画像">›</button>
+          </div>
+        </div>
+        <div class="previews">
+          <figure>
+            <figcaption><span class="caption-dot" aria-hidden="true"></span>加工前</figcaption>
+            <div class="preview-surface">
+              <img id="before" alt="加工前の画像" hidden>
+              <div class="placeholder" id="before-placeholder">
+                <span class="icon icon-image" aria-hidden="true"></span>
+                <span id="before-placeholder-text">画像を追加</span>
+              </div>
+            </div>
+          </figure>
+          <figure>
+            <figcaption><span class="caption-dot after-dot" aria-hidden="true"></span>加工後</figcaption>
+            <div class="preview-surface">
+              <img id="after" alt="加工後の画像" hidden>
+              <div class="placeholder" id="after-placeholder">
+                <span class="icon icon-image" aria-hidden="true"></span>
+                <span>プレビュー前</span>
+              </div>
+            </div>
+          </figure>
+        </div>
+        <div class="preview-footer">
+          <p class="hint" id="preview-info">同じ設定で比較・書き出しができます。</p>
+          <div class="file-actions" id="file-actions" hidden>
+            <button class="button secondary" id="download" type="button">JPEGを保存</button>
+            <button class="button secondary" id="share" type="button" hidden><span class="icon icon-share" aria-hidden="true"></span>共有</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <footer class="footer">
+      <p>元画像とピクセル寸法を保持し、出力から元画像のEXIF・位置情報などを除去します。</p>
+    </footer>
+    <noscript><p>画像処理を行うにはJavaScriptを有効にしてください。</p></noscript>
+  </main>
+</body>
+</html>

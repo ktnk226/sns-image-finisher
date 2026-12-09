@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "SNS Image Finisher",
+  "short_name": "Image Finisher",
+  "description": "端末内で画像をまとめて調整し、SNS用のJPEGに書き出すアプリ。",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#13141c",
+  "theme_color": "#13141c",
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
